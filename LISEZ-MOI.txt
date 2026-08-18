@@ -1,0 +1,85 @@
+BILAN MATIÈRE TRANSFORMATION CACAO — Application PWA
+========================================================
+
+CONTENU DU DOSSIER (tous les fichiers à plat, sans sous-dossier)
+--------------------------------------------------------------------
+index.html                → l'application (page principale)
+manifest.json              → description de l'app pour l'installation (nom, icônes, couleurs)
+service-worker.js          → permet le fonctionnement hors-ligne
+icon-72.png à icon-512.png → icônes de l'application, plusieurs tailles
+icon-maskable-512.png      → version Android avec marge de sécurité ("maskable")
+
+Tous ces fichiers doivent rester ENSEMBLE, au même niveau, dans le même
+dossier sur votre hébergement — ne les répartissez pas dans des sous-dossiers.
+
+⚠️ POINT IMPORTANT — HÉBERGEMENT REQUIS
+-----------------------------------------
+Pour que l'installation sur mobile/ordinateur et le fonctionnement hors-ligne
+fonctionnent, ces fichiers doivent être servis via une adresse web
+(http:// ou https://) — PAS en ouvrant index.html directement dans le
+navigateur (file://). C'est une règle de sécurité imposée par tous les
+navigateurs pour les "service workers".
+
+Si vous ouvrez index.html directement en double-cliquant dessus, l'application
+fonctionnera normalement (saisie, calculs, impression PDF, sauvegarde locale),
+mais PAS l'installation en icône ni le mode hors-ligne complet.
+
+
+OPTION 1 — Hébergement gratuit en ligne (recommandé, simple)
+---------------------------------------------------------------
+1. Créez un compte gratuit sur Netlify (netlify.com) ou Vercel (vercel.com)
+   ou GitHub Pages (pages.github.com).
+2. Glissez-déposez ce dossier complet (avec index.html, manifest.json,
+   service-worker.js, icons/) sur la plateforme.
+3. Vous obtenez une adresse du type https://votre-app.netlify.app
+4. Ouvrez cette adresse sur votre mobile ou ordinateur → l'app est
+   installable et fonctionne hors-ligne.
+
+
+OPTION 2 — Serveur web de votre entreprise
+---------------------------------------------
+Copiez ce dossier complet sur votre serveur web (intranet ou internet),
+en conservant la structure des fichiers telle quelle. Accédez ensuite à
+index.html via l'adresse du serveur, par ex. https://usine.hippoconsulting.com/bilan/
+
+
+OPTION 3 — Test rapide en local (pour vous, sur votre PC)
+--------------------------------------------------------------
+Si Python est installé sur votre ordinateur :
+1. Ouvrez un terminal dans ce dossier
+2. Lancez : python -m http.server 8000
+3. Ouvrez http://localhost:8000 dans votre navigateur
+(Ceci ne fonctionne que sur CET ordinateur, pas pour un accès mobile
+à distance sauf si vous êtes sur le même réseau Wi-Fi et utilisez
+l'adresse IP locale de votre PC.)
+
+
+INSTALLATION SUR MOBILE (une fois hébergé en ligne)
+---------------------------------------------------------
+• Android (Chrome) : ouvrez le lien → menu ⋮ → "Ajouter à l'écran d'accueil"
+  ou "Installer l'application"
+• iPhone/iPad (Safari) : ouvrez le lien → bouton Partager (carré avec flèche)
+  → "Sur l'écran d'accueil"
+
+INSTALLATION SUR ORDINATEUR (Chrome, Edge)
+---------------------------------------------
+Ouvrez le lien → une icône d'installation apparaît dans la barre d'adresse
+(à droite) → cliquez dessus → "Installer". L'app s'ouvre alors dans sa
+propre fenêtre, comme un logiciel classique.
+
+
+SAUVEGARDE DES DONNÉES
+------------------------
+Les données sont stockées localement dans le navigateur (ou l'app installée)
+de l'appareil utilisé. Elles ne sont PAS partagées automatiquement entre
+plusieurs appareils. Pensez à utiliser régulièrement les fonctions
+"Imprimer / Exporter" pour archiver vos bilans en dehors de l'appareil.
+
+
+MISE À JOUR DE L'APPLICATION
+-------------------------------
+Si vous demandez à Claude de modifier l'application plus tard, remplacez
+le fichier index.html par la nouvelle version sur votre hébergement, puis
+changez le numéro dans service-worker.js (ligne "CACHE_NAME = 'bilan-matiere-v1'"
+→ 'bilan-matiere-v2', etc.) pour que les utilisateurs reçoivent bien la
+mise à jour au lieu de l'ancienne version mise en cache.

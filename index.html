@@ -1,0 +1,1624 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Bilan Matière Transformation Cacao</title>
+<meta name="description" content="Application de suivi du bilan matière pour usine de transformation de cacao — Hippo Consulting">
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3F2A1C">
+
+<!-- Icônes -->
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<!-- iOS : installation en app plein écran -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bilan Matière">
+
+<!-- Android / Chrome -->
+<meta name="mobile-web-app-capable" content="yes">
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+#bilan-root {
+  --bg: #EEF2E6;
+  --surface: #FFFFFF;
+  --surface-2: #F4F7EE;
+  --ink: #2E2018;
+  --cocoa: #3F2A1C;
+  --amber: #C08A28;
+  --amber-deep: #8C5E13;
+  --sage: #5F7A52;
+  --clay: #A6503D;
+  --line: #DCE3D0;
+  --muted: #8A7B68;
+
+  font-family: 'IBM Plex Sans', sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  border-radius: 14px;
+  padding: 0;
+  max-width: 1180px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+#bilan-root * { box-sizing: border-box; }
+#bilan-root .mono { font-family: 'IBM Plex Mono', monospace; }
+#bilan-root .display { font-family: 'Space Grotesk', sans-serif; }
+
+#bilan-root .shell { padding: 20px 22px 32px; }
+
+/* ---- Header ---- */
+#bilan-root .header {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  flex-wrap: wrap; gap: 14px;
+  padding-bottom: 16px; margin-bottom: 18px;
+  border-bottom: 2px solid var(--cocoa);
+}
+#bilan-root .header-title { display: flex; align-items: center; gap: 14px; }
+#bilan-root .header-logo { height: 54px; width: 54px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+#bilan-root .header-title-text { display: flex; flex-direction: column; gap: 4px; }
+#bilan-root .eyebrow {
+  font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--amber-deep); font-weight: 600;
+}
+#bilan-root h1.display {
+  font-size: 26px; margin: 0; color: var(--cocoa); font-weight: 700; letter-spacing: -0.01em;
+}
+#bilan-root .date-control { display: flex; align-items: center; gap: 10px; }
+#bilan-root .date-control label { font-size: 12px; color: var(--muted); }
+#bilan-root input[type="date"] {
+  font-family: 'IBM Plex Mono', monospace; border: 1.5px solid var(--line);
+  background: var(--surface); border-radius: 8px; padding: 7px 10px; font-size: 13px; color: var(--ink);
+}
+#bilan-root select#bm-jump-select {
+  font-family: 'IBM Plex Mono', monospace; border: 1.5px solid var(--line);
+  background: var(--surface); border-radius: 8px; padding: 7px 10px; font-size: 13px; color: var(--ink);
+  max-width: 220px;
+}
+#bilan-root .status-pill {
+  font-family: 'IBM Plex Mono', monospace; font-size: 11px; padding: 4px 10px; border-radius: 20px;
+  background: var(--surface-2); border: 1px solid var(--line); color: var(--muted);
+}
+#bilan-root .status-pill.saved { color: var(--sage); border-color: var(--sage); }
+#bilan-root .status-pill.unsaved { color: var(--clay); border-color: var(--clay); }
+
+/* ---- Cartouche (lucarne de validation) ---- */
+#bilan-root .cartouche {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px 18px; margin-bottom: 18px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px 20px;
+}
+#bilan-root .cartouche-field { display: flex; flex-direction: column; gap: 5px; }
+#bilan-root .cartouche-field label {
+  font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--amber-deep); font-weight: 600;
+}
+#bilan-root .cartouche-field input[type="text"] {
+  font-family: 'IBM Plex Sans', sans-serif; font-size: 13.5px; padding: 8px 10px;
+  border: 1.5px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--ink);
+}
+#bilan-root .cartouche-field input[type="text"]:focus { outline: none; border-color: var(--amber); background: var(--surface); }
+#bilan-root .cartouche-field input.signature-input {
+  font-family: 'Space Grotesk', sans-serif; font-style: italic; font-size: 16px; color: var(--cocoa);
+  background: var(--surface-2); border-bottom: 2px solid var(--amber); border-top: none; border-left: none; border-right: none;
+  border-radius: 4px 4px 0 0; padding: 8px 10px 6px;
+}
+
+/* ---- Process flow (signature) ---- */
+#bilan-root .flow-panel {
+  background: #1E4B49; border-radius: 12px; padding: 20px 18px 16px;
+  margin-bottom: 20px; position: relative; overflow: hidden;
+}
+#bilan-root .flow-panel::before {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(circle at 85% -10%, rgba(192,138,40,0.22), transparent 55%);
+  pointer-events: none;
+}
+#bilan-root .flow-title {
+  color: #EFE3CE; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+  font-family: 'IBM Plex Mono', monospace; margin-bottom: 10px; opacity: 0.8;
+}
+#bilan-root .flow-row { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; }
+#bilan-root .flow-node {
+  flex: 1 1 110px; min-width: 100px; background: rgba(255,253,249,0.06);
+  border: 1px solid rgba(239,227,206,0.18); border-radius: 10px; padding: 10px 12px;
+}
+#bilan-root .flow-node .fn-label { font-size: 10.5px; color: #D8C9AC; letter-spacing: 0.04em; margin-bottom: 4px; }
+#bilan-root .flow-node .fn-value { font-family: 'IBM Plex Mono', monospace; font-size: 17px; color: #FBF6EC; font-weight: 600; }
+#bilan-root .flow-node .fn-unit { font-size: 10px; color: #B9A886; margin-left: 3px; }
+#bilan-root .flow-arrow { align-self: center; color: var(--amber); font-size: 18px; opacity: 0.85; padding: 0 2px; }
+#bilan-root .flow-gauge {
+  flex: 0 0 150px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(192,138,40,0.14); border: 1px solid rgba(192,138,40,0.45); border-radius: 10px; padding: 10px;
+}
+#bilan-root .flow-gauge svg { width: 92px; height: 92px; }
+#bilan-root .flow-gauge .gauge-label { font-size: 10px; color: #F0DCAE; margin-top: 4px; letter-spacing: 0.04em; text-align:center; font-weight: 600; }
+#bilan-root .flow-stat { flex: 0 0 110px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(122,164,101,0.16); border: 1px solid rgba(122,164,101,0.5); border-radius: 10px; padding: 10px; text-align: center; }
+#bilan-root .flow-stat .fs-value { font-family: 'IBM Plex Mono', monospace; font-size: 21px; color: #C9E6B8; font-weight: 600; }
+#bilan-root .flow-stat .fs-label { font-size: 10px; color: #D8EAC9; margin-top: 4px; letter-spacing: 0.04em; font-weight: 600; }
+#bilan-root .flow-stat.flow-stat-clay { background: rgba(166,80,61,0.18); border-color: rgba(166,80,61,0.55); }
+#bilan-root .flow-stat.flow-stat-clay .fs-value { color: #F0B8AC; }
+#bilan-root .flow-stat.flow-stat-clay .fs-label { color: #F0CCC4; }
+#bilan-root .flow-stat.flow-stat-teal { background: rgba(120,190,185,0.18); border-color: rgba(120,190,185,0.55); }
+#bilan-root .flow-stat.flow-stat-teal .fs-value { color: #AEE6E0; }
+#bilan-root .flow-stat.flow-stat-teal .fs-label { color: #C9EEE9; }
+
+/* ---- Tabs ---- */
+#bilan-root .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+#bilan-root .tab-btn {
+  font-family: 'IBM Plex Sans', sans-serif; font-size: 13px; font-weight: 500; color: var(--muted);
+  background: none; border: none; padding: 9px 14px; cursor: pointer; border-bottom: 2.5px solid transparent;
+  margin-bottom: -1px; transition: color .15s, border-color .15s;
+}
+#bilan-root .tab-btn:hover { color: var(--cocoa); }
+#bilan-root .tab-btn.active { color: var(--cocoa); border-bottom-color: var(--amber); font-weight: 600; }
+
+/* ---- Form ---- */
+#bilan-root .panel {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin-bottom: 18px;
+}
+#bilan-root .section-heading {
+  font-family: 'Space Grotesk', sans-serif; font-size: 14px; font-weight: 600; color: var(--cocoa);
+  margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line);
+}
+#bilan-root .subgroup { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--amber-deep);
+  font-weight: 600; margin: 14px 0 8px; }
+#bilan-root .subgroup:first-child { margin-top: 0; }
+#bilan-root .field-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 16px; }
+#bilan-root .field { display: flex; flex-direction: column; gap: 5px; }
+#bilan-root .field label { font-size: 12.5px; color: var(--ink); }
+#bilan-root .field .input-wrap { position: relative; }
+#bilan-root .field input[type="number"] {
+  width: 100%; font-family: 'IBM Plex Mono', monospace; font-size: 13.5px; padding: 8px 40px 8px 10px;
+  border: 1.5px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--ink);
+}
+#bilan-root .field input[type="number"]:focus { outline: none; border-color: var(--amber); background: var(--surface); }
+#bilan-root .field .unit-tag {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 11px; color: var(--muted);
+  font-family: 'IBM Plex Mono', monospace; pointer-events: none;
+}
+
+/* ---- Actions ---- */
+#bilan-root .actions { display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 22px; }
+#bilan-root button.primary {
+  font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 13.5px; color: #FBF6EC;
+  background: var(--cocoa); border: none; border-radius: 9px; padding: 10px 20px; cursor: pointer;
+  transition: background .15s;
+}
+#bilan-root button.primary:hover { background: var(--amber-deep); }
+#bilan-root button.ghost {
+  font-family: 'IBM Plex Sans', sans-serif; font-weight: 500; font-size: 13.5px; color: var(--cocoa);
+  background: none; border: 1.5px solid var(--line); border-radius: 9px; padding: 9px 18px; cursor: pointer;
+}
+#bilan-root button.ghost:hover { border-color: var(--amber); }
+
+/* ---- Results ---- */
+#bilan-root .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+#bilan-root .result-card {
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+  position: relative;
+}
+#bilan-root .result-card .rc-label { font-size: 11.5px; color: var(--muted); margin-bottom: 6px; display:flex; align-items:center; gap:5px; }
+#bilan-root .result-card .rc-value { font-family: 'IBM Plex Mono', monospace; font-size: 20px; font-weight: 600; color: var(--cocoa); }
+#bilan-root .result-card .rc-value.negative { color: var(--clay); }
+#bilan-root .info-dot {
+  width: 14px; height: 14px; border-radius: 50%; background: var(--line); color: var(--muted);
+  font-size: 9px; display: inline-flex; align-items: center; justify-content: center; cursor: help; flex-shrink: 0;
+}
+#bilan-root .info-dot:hover { background: var(--amber); color: #fff; }
+
+/* ---- History ---- */
+#bilan-root .history-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+#bilan-root .period-tabs { display: flex; gap: 4px; background: var(--surface-2); border-radius: 8px; padding: 3px; border: 1px solid var(--line); }
+#bilan-root .period-btn { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; padding: 6px 12px; border-radius: 6px; border: none; background: none; cursor: pointer; color: var(--muted); }
+#bilan-root .period-btn.active { background: var(--cocoa); color: #FBF6EC; }
+#bilan-root table.history-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+#bilan-root table.history-table th {
+  text-align: left; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px; text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--muted); padding: 6px 10px; border-bottom: 1.5px solid var(--line);
+}
+#bilan-root table.history-table td { padding: 7px 10px; border-bottom: 1px solid var(--line); font-family: 'IBM Plex Mono', monospace; }
+#bilan-root table.history-table tr:hover td { background: var(--surface-2); }
+#bilan-root table.history-table tr.row-rendement td {
+  background: rgba(192,138,40,0.12); font-weight: 600; color: var(--amber-deep);
+  border-bottom: 1px solid rgba(192,138,40,0.35);
+}
+#bilan-root table.history-table tr.row-rendement:hover td { background: rgba(192,138,40,0.2); }
+#bilan-root table.history-table td.label-cell { font-family: 'IBM Plex Sans', sans-serif; }
+#bilan-root .empty-state { text-align: center; padding: 30px 10px; color: var(--muted); font-size: 13px; }
+#bilan-root .day-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+#bilan-root .day-chip {
+  font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 20px; padding: 5px 12px; cursor: pointer; color: var(--ink);
+}
+#bilan-root .day-chip:hover { border-color: var(--amber); color: var(--amber-deep); }
+#bilan-root .day-chip.current { background: var(--amber); border-color: var(--amber); color: #fff; }
+
+#bilan-root .note {
+  font-size: 11.5px; color: var(--muted); background: var(--surface-2); border: 1px dashed var(--line);
+  border-radius: 8px; padding: 10px 12px; margin-top: 10px; line-height: 1.5;
+}
+
+/* ---- Trend chart ---- */
+#bilan-root .trend-legend { display: flex; gap: 18px; margin-bottom: 12px; flex-wrap: wrap; }
+#bilan-root .trend-legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink); }
+#bilan-root .trend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+#bilan-root .trend-chart-wrap { width: 100%; overflow-x: auto; }
+#bilan-root .trend-chart-wrap svg { display: block; min-width: 480px; }
+#bilan-root .trend-empty { text-align: center; padding: 24px 10px; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 640px) {
+  #bilan-root .flow-arrow { display: none; }
+  #bilan-root h1.display { font-size: 21px; }
+}
+
+/* ---- Rapport imprimable / PDF ---- */
+#bilan-root .print-only { display: none; }
+#bilan-root .pr-header { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 16px; }
+#bilan-root .pr-header img { height: 48px; width: 48px; border-radius: 8px; object-fit: cover; }
+#bilan-root .pr-header h2 { font-family: 'Space Grotesk', sans-serif; font-size: 19px; margin: 0; }
+#bilan-root .pr-header .pr-sub { font-size: 11px; color: #555; margin-top: 2px; }
+#bilan-root .pr-meta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 14px; margin-bottom: 16px; font-size: 12px; }
+#bilan-root .pr-meta div span { display: block; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.05em; color: #666; margin-bottom: 2px; }
+#bilan-root .pr-section-title {
+  font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 700; margin: 18px 0 6px;
+  border-bottom: 1px solid #ccc; padding-bottom: 4px;
+}
+#bilan-root table.pr-table { width: 100%; border-collapse: collapse; font-size: 11.5px; margin-bottom: 4px; }
+#bilan-root table.pr-table td { padding: 4px 6px; border-bottom: 1px solid #e5e5e5; }
+#bilan-root table.pr-table td.pr-val { text-align: right; font-family: 'IBM Plex Mono', monospace; white-space: nowrap; }
+#bilan-root .pr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+#bilan-root .pr-signature-row { display: flex; justify-content: space-between; margin-top: 30px; font-size: 12px; }
+#bilan-root .pr-signature-row div { width: 45%; }
+#bilan-root .pr-signature-line { border-top: 1px solid #000; margin-top: 30px; padding-top: 4px; font-size: 11px; color: #555; }
+
+@media print {
+  body * { visibility: hidden; }
+  #bilan-root, #bilan-root * { visibility: visible; }
+  #bilan-root { position: absolute; left: 0; top: 0; width: 100%; background: #fff !important; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #bilan-root .shell > *:not(#bm-print-report) { display: none !important; }
+  #bilan-root .print-only { display: block !important; }
+  #bilan-root .pr-header, #bilan-root .pr-meta, #bilan-root table.pr-table { color: #000; }
+  #bilan-root table.pr-table tr.pr-row-rendement td { color: #8C5E13 !important; background: rgba(192,138,40,0.15) !important; font-weight: 600 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+#bilan-root table.pr-table tr.pr-row-rendement td { background: rgba(192,138,40,0.15); color: #8C5E13; font-weight: 600; }
+</style>
+
+</head>
+<body>
+<div id="bilan-root">
+  <div class="shell">
+    <div class="header">
+      <div class="header-title">
+        <img class="header-logo" src="data:image/jpeg;base64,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" alt="Hippo Consulting">
+        <div class="header-title-text">
+          <span class="eyebrow">Hippo Consulting · connecter pour grandir</span>
+          <h1 class="display">Bilan Matière Transformation Cacao</h1>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:14px; flex-wrap: wrap;">
+        <div class="date-control">
+          <label for="bm-date">Jour saisi</label>
+          <input type="date" id="bm-date">
+        </div>
+        <span class="status-pill" id="bm-status">chargement…</span>
+        <span class="status-pill" id="bm-storage-badge" style="display:none;"></span>
+      </div>
+    </div>
+
+    <div class="cartouche" id="bm-cartouche"></div>
+
+    <div class="tabs" id="bm-tabs"></div>
+    <div id="bm-panel-container"></div>
+
+    <div id="bm-indicateurs-container" style="display:none;">
+      <div class="flow-panel">
+        <div class="flow-title">Flux matière du jour</div>
+        <div class="flow-row" id="bm-flow-row"></div>
+      </div>
+
+      <div class="panel">
+        <div class="history-header">
+          <div class="section-heading" style="border:none; margin:0; padding:0;">Historique</div>
+          <div class="period-tabs" id="bm-period-tabs">
+            <button class="period-btn active" data-period="week">Semaine</button>
+            <button class="period-btn" data-period="month">Mois</button>
+            <button class="period-btn" data-period="year">Année</button>
+          </div>
+        </div>
+        <table class="history-table">
+          <thead><tr><th>Indicateur</th><th>Cumul période</th></tr></thead>
+          <tbody id="bm-history-body"></tbody>
+        </table>
+        <div id="bm-empty" class="empty-state" style="display:none;">Aucune donnée enregistrée pour cette période.</div>
+        <div class="day-list" id="bm-day-list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="history-header">
+          <div class="section-heading" style="border:none; margin:0; padding:0;">Évolution des rendements</div>
+          <div class="period-tabs" id="bm-trend-period-tabs">
+            <button class="period-btn" data-period="week">Semaine</button>
+            <button class="period-btn active" data-period="month">Mois</button>
+            <button class="period-btn" data-period="year">Année</button>
+          </div>
+        </div>
+        <div id="bm-trend-chart"></div>
+      </div>
+
+      <div class="panel" id="bm-signature-panel-wrap">
+        <div class="section-heading">Validation</div>
+        <div id="bm-signature-panel" style="max-width: 320px;"></div>
+      </div>
+
+      <div class="panel">
+        <div class="section-heading">Impression par section</div>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <select id="bm-print-section-select" style="font-family:'IBM Plex Mono', monospace; border:1.5px solid var(--line); background:var(--surface); border-radius:8px; padding:8px 10px; font-size:13px; color:var(--ink); max-width:240px;">
+            <option value="production">Production</option>
+            <option value="stocks">Stock</option>
+            <option value="reengraissage">Réengraissage</option>
+            <option value="dechets">Déchets</option>
+            <option value="qualite">Paramètres qualité</option>
+            <option value="historique">Historique</option>
+          </select>
+          <button class="ghost" id="bm-print-section-btn">Imprimer cette section</button>
+          <button class="ghost" id="bm-download-email-section-btn">Télécharger en PDF et envoyer</button>
+          <button class="primary" id="bm-export-btn">Exporter</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="ghost" id="bm-reset-btn">Vider le formulaire</button>
+      <button class="primary" id="bm-save-btn">Enregistrer ce jour</button>
+    </div>
+
+    <div class="panel">
+      <div class="section-heading">Résultats calculés</div>
+      <div class="results-grid" id="bm-results"></div>
+      <div class="note">Survolez <span class="info-dot">i</span> pour le détail de chaque formule — ajustez-les si votre usine utilise une définition différente.</div>
+    </div>
+
+    <div id="bm-print-report" class="print-only"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const STORAGE_KEY = 'bilan-entries';
+  const CUSTOM_DECHETS_KEY = 'bilan-custom-dechets';
+
+  // ---------- Field configuration ----------
+  const SECTIONS = [
+    { id: 'production', label: 'Production', groups: [
+      { title: 'Fèves', fields: [
+        ['feves_livrees', 'Fèves livrées', 'T'],
+        ['feves_engagees', 'Fèves engagées', 'T'],
+        ['feves_traitees', 'Fèves traitées', 'T'],
+      ]},
+      { title: 'Intrants', fields: [
+        ['conso_potasse', 'Consommation potasse', 'T'],
+        ['conso_sucre', 'Consommation sucre', 'T'],
+      ]},
+      { title: 'Produits entrés en magasin', fields: [
+        ['entre_magasin_masse', 'Masse moulée', 'T'],
+        ['entre_magasin_beurre', 'Beurre', 'T'],
+        ['entre_magasin_tourteau', 'Tourteau', 'T'],
+      ]},
+      { title: 'Produits fabriqués', fields: [
+        ['fab_masse_moulee', 'Masse moulée', 'T'],
+        ['fab_masse_pressee', 'Masse pressée', 'T'],
+        ['fab_beurre', 'Beurre', 'T'],
+        ['fab_tourteau', 'Tourteau', 'T'],
+        ['fab_grains', 'Grains', 'T'],
+      ]},
+    ]},
+    { id: 'stocks', label: 'Stocks', groups: [
+      { title: 'Niveaux de stock (fin de journée)', fields: [
+        ['stock_feves_encours', 'Fèves encours', 'T'],
+        ['stock_grains_verts', 'Grains verts', 'T'],
+        ['stock_grains_torrefies', 'Grains torréfiés', 'T'],
+        ['stock_tourteau', 'Tourteau', 'T'],
+        ['stock_beurre', 'Beurre', 'T'],
+      ]},
+      { title: 'Stock Masse — détail', fields: [
+        ['stock_masse_tanks_broyeurs', 'Tanks Broyeurs', 'T'],
+        ['stock_masse_tanks_stockage', 'Tanks stockage', 'T'],
+        ['stock_masse_chambre_froide', 'Chambre froide', 'T'],
+        ['stock_masse_fondoir', 'Fondoir', 'T'],
+        ['stock_masse_non_conforme', 'Masse non conforme', 'T'],
+      ]},
+    ]},
+    { id: 'reengraissage', label: 'Réengraissage', groups: [
+      { title: 'Réengraissage', fields: [
+        ['reeng_broyeur_mouler', 'Au broyeur — masse à mouler', 'T'],
+        ['reeng_broyeur_presser', 'Au broyeur — masse à presser', 'T'],
+        ['reeng_tank_mouler', 'En tank — masse à mouler', 'T'],
+        ['reeng_tank_presser', 'En tank — masse à presser', 'T'],
+      ]},
+    ]},
+    { id: 'dechets', label: 'Déchets', groups: [
+      { title: 'Déchets nettoyage', fields: [
+        ['dech_brisure', 'Brisure', 'T'],
+        ['dech_poussieres', 'Poussières', 'T'],
+        ['dech_cailloux', 'Cailloux', 'T'],
+        ['dech_metaux', 'Métaux', 'T'],
+        ['dech_ficelle', 'Ficelle', 'T'],
+      ]},
+      { title: 'Déchets tarares', fields: [
+        ['dech_coques', 'Coques', 'T'],
+        ['dech_fine_decorticage', 'Fine décorticage', 'T'],
+        ['dech_grabo', 'Grabo', 'T'],
+        ['dech_placenta', 'Placenta', 'T'],
+      ]},
+      { title: 'Déchets conditionnement / process', fields: [
+        ['dech_broyeur', 'Broyeur', 'T'],
+        ['dech_beurre_cond', 'Beurre au conditionnement', 'T'],
+        ['dech_acide_gras', 'Acide gras', 'T'],
+        ['dech_tourteau_cond', 'Tourteau', 'T'],
+        ['dech_presses', 'Déchets presses', 'T'],
+        ['dech_masse_cond', 'Masse au conditionnement', 'T'],
+        ['dech_masse_tour', 'Masse tour process', 'T'],
+        ['dech_divers', 'Divers', 'T'],
+      ]},
+    ]},
+    { id: 'matiere_grasse', label: 'Matière grasse', groups: [
+      { title: 'Taux de matière grasse', fields: [
+        ['mg_moyenne_feves', 'MG moyenne fèves', '%'],
+        ['mg_masse_sortie_affinage', 'MG masse sortie affinage (hors réengraissage)', '%'],
+        ['mg_masse_apres_reeng', 'MG masse après réengraissage', '%'],
+      ]},
+      { title: 'Humidité', fields: [
+        ['mg_humidite_masse', 'Taux d\'humidité masse produite', '%'],
+      ]},
+    ]},
+    { id: 'tarare', label: 'Suivi tarare', groups: [
+      { title: 'Analyse tarare', fields: [
+        ['tarare_coques_grains', '% Coques dans grains', '%'],
+        ['tarare_corps_etrangers', '% Corps étrangers', '%'],
+        ['tarare_grains_coques', '% Grains dans coques', '%'],
+        ['tarare_tpr', 'Tpr — taux potasse résiduel', '%'],
+        ['tarare_grainage', 'Grainage moyen', 'g/100'],
+      ]},
+      { title: 'Humidité', fields: [
+        ['tarare_humidite_feves', 'Taux d\'humidité moyen fèves reçues', '%'],
+      ]},
+    ]},
+  ];
+
+  const ALL_FIELDS = [];
+  SECTIONS.forEach(s => s.groups.forEach(g => g.fields.forEach(f => ALL_FIELDS.push(f[0]))));
+
+  // Lucarne / cartouche : champs texte de validation, en dehors des onglets de saisie
+  const META_FIELDS = [
+    ['meta_client', 'Nom du client'],
+    ['meta_operateur', 'Nom opérateur de saisie'],
+    ['meta_responsable', 'Nom Responsable département'],
+  ];
+  const SIGNATURE_FIELD = ['meta_signature', 'Signature du Responsable'];
+  const ALL_META_FIELDS = META_FIELDS.concat([SIGNATURE_FIELD]);
+
+  // All fixed "déchets" field ids (derived from SECTIONS so grabo/placenta/etc. stay in sync automatically)
+  const FIXED_DECHET_FIELDS = [];
+  SECTIONS.find(s => s.id === 'dechets').groups.forEach(g => g.fields.forEach(f => FIXED_DECHET_FIELDS.push(f[0])));
+
+  // Custom, user-added déchet lines (persisted separately so the schema can grow over time)
+  let customDechets = []; // [{id, label}]
+
+  function allDechetFieldIds() {
+    return FIXED_DECHET_FIELDS.concat(customDechets.map(c => c.id));
+  }
+
+  const FORMULA_INFO = {
+    total_dechets: "Somme de toutes les lignes de déchets (nettoyage + tarares + conditionnement/process).",
+    stock_masse_total: "Somme des 5 emplacements de stock masse : Tanks broyeurs + Tanks stockage + Chambre froide + Fondoir + Masse non conforme.",
+    total_produits_fabriques: "Masse moulée + Masse pressée + Beurre + Tourteau + Grains fabriqués.",
+    perte_stockage: "(Fèves engagées − Fèves traitées) ÷ Fèves engagées × 100.",
+    masse_sans_sucre: "(Masse moulée + Masse pressée + Grains fabriqués) ÷ Fèves traitées × 100.",
+    rendement_usine: "(Masse moulée + Masse pressée + Grains fabriqués) ÷ Fèves traitées × 100.",
+    extraction_reelle: "Beurre fabriqué ÷ (Fèves traitées × MG moyenne fèves ÷ 100) × 100.",
+    extraction_corrigee: "(Beurre fabriqué + réengraissage tank) ÷ (Fèves traitées × MG moyenne fèves ÷ 100) × 100.",
+    rendement_beurre: "Beurre fabriqué ÷ Masse pressée fabriquée × 100.",
+    taux_dechets: "Total déchets ÷ Fèves traitées × 100.",
+    taux_humidite_evaporee: "Taux d'humidité moyen des fèves reçues − Taux d'humidité de la masse produite.",
+  };
+
+  // ---------- State ----------
+  let allEntries = {};
+  let currentDate = todayStr();
+  let activeTab = 'production';
+  let activePeriod = 'week';
+  let saveTimer = null;
+
+  function todayStr() {
+    const d = new Date();
+    return d.toISOString().slice(0,10);
+  }
+  function emptyEntry() {
+    const e = {};
+    ALL_FIELDS.forEach(f => e[f] = '');
+    customDechets.forEach(c => e[c.id] = '');
+    ALL_META_FIELDS.forEach(([id]) => e[id] = '');
+    return e;
+  }
+  function num(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+  // Un jour est considéré "réel" (à inclure dans historique/graphiques) s'il a au moins
+  // une valeur renseignée — évite qu'un jour simplement consulté sans saisie ne pollue les stats.
+  function hasData(entry) {
+    if (!entry) return false;
+    return Object.keys(entry).some(k => entry[k] !== '' && entry[k] !== undefined && entry[k] !== null);
+  }
+
+  // ---------- Storage abstraction ----------
+  // Utilise window.storage quand l'app tourne dans Claude.ai, sinon bascule sur
+  // localStorage du navigateur pour que l'app fonctionne aussi en fichier autonome.
+  const hasClaudeStorage = !!(window.storage && typeof window.storage.set === 'function' && typeof window.storage.get === 'function');
+  let localStorageOK = null; // testé une fois, en cache
+
+  function testLocalStorage() {
+    if (localStorageOK !== null) return localStorageOK;
+    try {
+      const testKey = '__bilan_test__';
+      localStorage.setItem(testKey, '1');
+      localStorage.removeItem(testKey);
+      localStorageOK = true;
+    } catch (e) {
+      localStorageOK = false;
+    }
+    return localStorageOK;
+  }
+
+  async function storageGet(key) {
+    if (hasClaudeStorage) {
+      try {
+        const res = await window.storage.get(key, false);
+        return res && res.value !== undefined ? res.value : null;
+      } catch (e) {
+        return null;
+      }
+    }
+    if (testLocalStorage()) {
+      try {
+        return localStorage.getItem(key);
+      } catch (e) {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  async function storageSet(key, value) {
+    if (hasClaudeStorage) {
+      const res = await window.storage.set(key, value, false);
+      if (!res) throw new Error('réponse vide du stockage Claude.ai');
+      return true;
+    }
+    if (testLocalStorage()) {
+      localStorage.setItem(key, value);
+      return true;
+    }
+    throw new Error("aucun stockage disponible dans ce navigateur (mode navigation privée strict ou stockage désactivé)");
+  }
+
+  // ---------- Storage ----------
+  async function loadAll() {
+    try {
+      const v = await storageGet(STORAGE_KEY);
+      allEntries = v ? JSON.parse(v) : {};
+    } catch (e) {
+      allEntries = {};
+    }
+  }
+  async function persistAll() {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        await storageSet(STORAGE_KEY, JSON.stringify(allEntries));
+        return { ok: true };
+      } catch (e) {
+        console.error('Storage error (tentative ' + (attempt + 1) + ')', e);
+        if (attempt === 0) {
+          await new Promise(r => setTimeout(r, 400)); // petite pause avant nouvelle tentative
+          continue;
+        }
+        return { ok: false, error: (e && e.message) ? e.message : String(e) };
+      }
+    }
+  }
+  async function loadCustomDechets() {
+    try {
+      const v = await storageGet(CUSTOM_DECHETS_KEY);
+      customDechets = v ? JSON.parse(v) : [];
+    } catch (e) {
+      customDechets = [];
+    }
+  }
+  async function saveCustomDechets() {
+    try {
+      await storageSet(CUSTOM_DECHETS_KEY, JSON.stringify(customDechets));
+      return true;
+    } catch (e) {
+      console.error('Storage error', e);
+      return false;
+    }
+  }
+
+  // ---------- Rendering: tabs ----------
+  function renderTabs() {
+    const tabsEl = document.getElementById('bm-tabs');
+    tabsEl.innerHTML = '';
+    SECTIONS.forEach(s => {
+      const btn = document.createElement('button');
+      btn.className = 'tab-btn' + (s.id === activeTab ? ' active' : '');
+      btn.textContent = s.label;
+      btn.onclick = () => { activeTab = s.id; renderTabs(); renderPanel(); };
+      tabsEl.appendChild(btn);
+    });
+    const indBtn = document.createElement('button');
+    indBtn.className = 'tab-btn' + (activeTab === 'indicateurs' ? ' active' : '');
+    indBtn.textContent = 'Indicateurs';
+    indBtn.onclick = () => { activeTab = 'indicateurs'; renderTabs(); renderPanel(); };
+    tabsEl.appendChild(indBtn);
+  }
+
+  function createFieldEl(id, label, unit, removable) {
+    const field = document.createElement('div');
+    field.className = 'field';
+    const lab = document.createElement('label');
+    lab.setAttribute('for', 'f_' + id);
+    lab.style.display = 'flex';
+    lab.style.justifyContent = 'space-between';
+    lab.style.alignItems = 'center';
+    const labText = document.createElement('span');
+    labText.textContent = label;
+    lab.appendChild(labText);
+    if (removable) {
+      const rm = document.createElement('button');
+      rm.type = 'button';
+      rm.textContent = '×';
+      rm.title = 'Retirer ce déchet';
+      rm.style.cssText = 'border:none;background:none;color:var(--muted);cursor:pointer;font-size:14px;line-height:1;padding:0 2px;';
+      rm.onclick = (ev) => { ev.preventDefault(); removeCustomDechet(id); };
+      lab.appendChild(rm);
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'input-wrap';
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.step = 'any';
+    input.id = 'f_' + id;
+    input.placeholder = '0';
+    input.value = (currentEntry()[id] !== undefined ? currentEntry()[id] : '');
+    input.oninput = () => onFieldInput(id, input.value);
+    const unitTag = document.createElement('span');
+    unitTag.className = 'unit-tag';
+    unitTag.textContent = unit;
+    wrap.appendChild(input);
+    wrap.appendChild(unitTag);
+    field.appendChild(lab);
+    field.appendChild(wrap);
+    return field;
+  }
+
+  function renderPanel() {
+    const container = document.getElementById('bm-panel-container');
+    const indContainer = document.getElementById('bm-indicateurs-container');
+
+    if (activeTab === 'indicateurs') {
+      container.style.display = 'none';
+      indContainer.style.display = 'block';
+      container.innerHTML = '';
+      return;
+    }
+    indContainer.style.display = 'none';
+    container.style.display = 'block';
+
+    container.innerHTML = '';
+    const section = SECTIONS.find(s => s.id === activeTab);
+    const panel = document.createElement('div');
+    panel.className = 'panel';
+    const heading = document.createElement('div');
+    heading.className = 'section-heading';
+    heading.textContent = section.label;
+    panel.appendChild(heading);
+
+    section.groups.forEach(g => {
+      const sub = document.createElement('div');
+      sub.className = 'subgroup';
+      sub.textContent = g.title;
+      panel.appendChild(sub);
+
+      const grid = document.createElement('div');
+      grid.className = 'field-grid';
+      g.fields.forEach(([id, label, unit]) => {
+        grid.appendChild(createFieldEl(id, label, unit, false));
+      });
+      panel.appendChild(grid);
+    });
+
+    if (activeTab === 'dechets') {
+      const sub = document.createElement('div');
+      sub.className = 'subgroup';
+      sub.textContent = 'Déchets ajoutés';
+      panel.appendChild(sub);
+
+      if (customDechets.length > 0) {
+        const grid = document.createElement('div');
+        grid.className = 'field-grid';
+        customDechets.forEach(c => {
+          grid.appendChild(createFieldEl(c.id, c.label, 'T', true));
+        });
+        panel.appendChild(grid);
+      }
+
+      const addRow = document.createElement('div');
+      addRow.style.cssText = 'display:flex; gap:8px; align-items:center; margin-top:6px;';
+      const addInput = document.createElement('input');
+      addInput.type = 'text';
+      addInput.placeholder = 'Nom du nouveau déchet (ex. Nervures)';
+      addInput.style.cssText = 'flex:1; font-family:"IBM Plex Sans",sans-serif; font-size:13px; padding:8px 10px; border:1.5px solid var(--line); border-radius:8px; background:var(--surface-2); color:var(--ink); max-width:280px;';
+      const addBtn = document.createElement('button');
+      addBtn.className = 'ghost';
+      addBtn.textContent = '+ Ajouter un déchet';
+      addBtn.type = 'button';
+      addBtn.onclick = () => addCustomDechet(addInput.value);
+      addInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); addCustomDechet(addInput.value); } });
+      addRow.appendChild(addInput);
+      addRow.appendChild(addBtn);
+      panel.appendChild(addRow);
+    }
+
+    container.appendChild(panel);
+  }
+
+  function slugify(str) {
+    return str.toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  }
+
+  async function addCustomDechet(rawLabel) {
+    const label = (rawLabel || '').trim();
+    if (!label) return;
+    let base = 'dech_custom_' + slugify(label);
+    let id = base;
+    let n = 1;
+    const existingIds = FIXED_DECHET_FIELDS.concat(customDechets.map(c => c.id));
+    while (existingIds.includes(id)) { id = base + '_' + (++n); }
+    customDechets.push({ id, label });
+    ensureCurrentEntry()[id] = '';
+    await saveCustomDechets();
+    renderPanel();
+    renderResults();
+    renderFlow();
+  }
+
+  async function removeCustomDechet(id) {
+    customDechets = customDechets.filter(c => c.id !== id);
+    await saveCustomDechets();
+    renderPanel();
+    renderResults();
+    renderFlow();
+  }
+
+  function currentEntry() {
+    // Lecture seule : ne crée PAS d'entrée dans allEntries tant que rien n'est saisi,
+    // pour éviter de polluer l'historique et les graphiques avec des jours "fantômes"
+    // simplement consultés (ex. via le sélecteur de date) sans aucune donnée.
+    return allEntries[currentDate] || emptyEntry();
+  }
+
+  function ensureCurrentEntry() {
+    if (!allEntries[currentDate]) allEntries[currentDate] = emptyEntry();
+    return allEntries[currentDate];
+  }
+
+  function onFieldInput(id, value) {
+    ensureCurrentEntry()[id] = value;
+    markUnsaved();
+    renderFlow();
+    renderResults();
+  }
+
+  function onMetaFieldInput(id, value) {
+    ensureCurrentEntry()[id] = value;
+    markUnsaved();
+  }
+
+  function renderCartouche() {
+    const wrap = document.getElementById('bm-cartouche');
+    wrap.innerHTML = '';
+    META_FIELDS.forEach(([id, label]) => {
+      const field = document.createElement('div');
+      field.className = 'cartouche-field';
+      const lab = document.createElement('label');
+      lab.setAttribute('for', 'f_' + id);
+      lab.textContent = label;
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.id = 'f_' + id;
+      input.value = (currentEntry()[id] !== undefined ? currentEntry()[id] : '');
+      input.oninput = () => onMetaFieldInput(id, input.value);
+      field.appendChild(lab);
+      field.appendChild(input);
+      wrap.appendChild(field);
+    });
+
+    // À la place de la signature : sélecteur pour revoir n'importe quelle saisie antérieure
+    const jumpField = document.createElement('div');
+    jumpField.className = 'cartouche-field';
+    const jumpLab = document.createElement('label');
+    jumpLab.setAttribute('for', 'bm-jump-select');
+    jumpLab.textContent = 'Revoir une saisie';
+    const jumpSelect = document.createElement('select');
+    jumpSelect.id = 'bm-jump-select';
+    jumpSelect.innerHTML = '<option value="">— Choisir un jour —</option>';
+    jumpSelect.addEventListener('change', (ev) => {
+      if (!ev.target.value) return;
+      currentDate = ev.target.value;
+      document.getElementById('bm-date').value = currentDate;
+      refreshAllForDate();
+    });
+    jumpField.appendChild(jumpLab);
+    jumpField.appendChild(jumpSelect);
+    wrap.appendChild(jumpField);
+
+    renderJumpSelect();
+  }
+
+  function renderSignaturePanel() {
+    const wrap = document.getElementById('bm-signature-panel');
+    wrap.innerHTML = '';
+    const [id, label] = SIGNATURE_FIELD;
+    const field = document.createElement('div');
+    field.className = 'cartouche-field';
+    const lab = document.createElement('label');
+    lab.setAttribute('for', 'f_' + id);
+    lab.textContent = label;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.id = 'f_' + id;
+    input.className = 'signature-input';
+    input.placeholder = 'Paraphe / nom';
+    input.value = (currentEntry()[id] !== undefined ? currentEntry()[id] : '');
+    input.oninput = () => onMetaFieldInput(id, input.value);
+    field.appendChild(lab);
+    field.appendChild(input);
+    wrap.appendChild(field);
+  }
+
+  function markUnsaved() {
+    const pill = document.getElementById('bm-status');
+    pill.textContent = 'modifications non enregistrées';
+    pill.className = 'status-pill unsaved';
+  }
+  function markSaved() {
+    const pill = document.getElementById('bm-status');
+    pill.textContent = 'enregistré';
+    pill.className = 'status-pill saved';
+  }
+
+  // ---------- Computations ----------
+  function computeResults(e) {
+    const feves_engagees = num(e.feves_engagees);
+    const feves_traitees = num(e.feves_traitees);
+    const fab_masse_moulee = num(e.fab_masse_moulee);
+    const fab_masse_pressee = num(e.fab_masse_pressee);
+    const fab_beurre = num(e.fab_beurre);
+    const fab_tourteau = num(e.fab_tourteau);
+    const fab_grains = num(e.fab_grains);
+    const mg_moyenne_feves = num(e.mg_moyenne_feves);
+    const reeng_tank = num(e.reeng_tank_mouler) + num(e.reeng_tank_presser);
+    const tarare_humidite_feves = num(e.tarare_humidite_feves);
+    const mg_humidite_masse = num(e.mg_humidite_masse);
+
+    const total_dechets = allDechetFieldIds().reduce((s,k) => s + num(e[k]), 0);
+
+    const stock_masse_total = ['stock_masse_tanks_broyeurs','stock_masse_tanks_stockage',
+      'stock_masse_chambre_froide','stock_masse_fondoir','stock_masse_non_conforme']
+      .reduce((s,k) => s + num(e[k]), 0);
+
+    const total_produits_fabriques = fab_masse_moulee + fab_masse_pressee + fab_beurre + fab_tourteau + fab_grains;
+
+    const perte_stockage = feves_engagees > 0 ? ((feves_engagees - feves_traitees) / feves_engagees) * 100 : null;
+    // Masse (sans sucre) = (Masse moulée + Masse pressée + Grains) / Fèves traitées x 100
+    const masse_sans_sucre = feves_traitees > 0 ? ((fab_masse_moulee + fab_masse_pressee + fab_grains) / feves_traitees) * 100 : null;
+    // Rendement usine = (Masse moulée + Masse pressée + Grains) / Fèves traitées x 100
+    const rendement_usine = feves_traitees > 0 ? ((fab_masse_moulee + fab_masse_pressee + fab_grains) / feves_traitees) * 100 : null;
+    const mgApportee = feves_traitees > 0 && mg_moyenne_feves > 0 ? feves_traitees * (mg_moyenne_feves / 100) : 0;
+    const extraction_reelle = mgApportee > 0 ? (fab_beurre / mgApportee) * 100 : null;
+    const extraction_corrigee = mgApportee > 0 ? ((fab_beurre + reeng_tank) / mgApportee) * 100 : null;
+    const rendement_beurre = fab_masse_pressee > 0 ? (fab_beurre / fab_masse_pressee) * 100 : null;
+    // Taux de déchets = Total déchets / Fèves traitées x 100
+    const taux_dechets = feves_traitees > 0 ? (total_dechets / feves_traitees) * 100 : null;
+    // Taux d'humidité évaporée = Humidité moyenne fèves reçues − Humidité masse produite
+    const taux_humidite_evaporee = (tarare_humidite_feves > 0 && mg_humidite_masse > 0) ? (tarare_humidite_feves - mg_humidite_masse) : null;
+
+    return { total_dechets, stock_masse_total, total_produits_fabriques, perte_stockage, masse_sans_sucre, rendement_usine, extraction_reelle, extraction_corrigee, rendement_beurre, taux_dechets, taux_humidite_evaporee };
+  }
+
+  function fmt(v, decimals, suffix) {
+    if (v === null || v === undefined || isNaN(v)) return '—';
+    return v.toFixed(decimals !== undefined ? decimals : 2) + (suffix || '');
+  }
+
+  // ---------- Flow diagram ----------
+  function renderFlow() {
+    const e = currentEntry();
+    const row = document.getElementById('bm-flow-row');
+    row.innerHTML = '';
+    const nodes = [
+      ['Fèves traitées', num(e.feves_traitees), 'T'],
+      ['Grains fabriqués', num(e.fab_grains), 'T'],
+      ['Masse fabriquée', num(e.fab_masse_moulee) + num(e.fab_masse_pressee), 'T'],
+      ['Beurre', num(e.fab_beurre), 'T'],
+      ['Tourteau', num(e.fab_tourteau), 'T'],
+    ];
+    nodes.forEach((n, i) => {
+      if (i > 0) {
+        const arrow = document.createElement('div');
+        arrow.className = 'flow-arrow';
+        arrow.textContent = '→';
+        row.appendChild(arrow);
+      }
+      const node = document.createElement('div');
+      node.className = 'flow-node';
+      node.innerHTML = `<div class="fn-label">${n[0]}</div><div class="fn-value">${n[1] ? n[1].toLocaleString('fr-FR') : '0'}<span class="fn-unit">${n[2]}</span></div>`;
+      row.appendChild(node);
+    });
+
+    // gauge
+    const arrow2 = document.createElement('div');
+    arrow2.className = 'flow-arrow';
+    arrow2.textContent = '→';
+    row.appendChild(arrow2);
+
+    const results = computeResults(e);
+    const pct = results.rendement_usine !== null ? Math.max(0, Math.min(100, results.rendement_usine)) : 0;
+    const gauge = document.createElement('div');
+    gauge.className = 'flow-gauge';
+    const r = 36, c = 2 * Math.PI * r;
+    const offset = c - (pct / 100) * c;
+    gauge.innerHTML = `
+      <svg viewBox="0 0 90 90">
+        <circle cx="45" cy="45" r="${r}" fill="none" stroke="rgba(255,253,249,0.15)" stroke-width="8"/>
+        <circle cx="45" cy="45" r="${r}" fill="none" stroke="#C08A28" stroke-width="8"
+          stroke-dasharray="${c}" stroke-dashoffset="${offset}" stroke-linecap="round"
+          transform="rotate(-90 45 45)"/>
+        <text x="45" y="50" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="17" fill="#FBF6EC" font-weight="600">${results.rendement_usine !== null ? results.rendement_usine.toFixed(2) : '—'}%</text>
+      </svg>
+      <div class="gauge-label">Rendement usine</div>
+    `;
+    row.appendChild(gauge);
+
+    const arrow3 = document.createElement('div');
+    arrow3.className = 'flow-arrow';
+    arrow3.textContent = '→';
+    row.appendChild(arrow3);
+
+    const beurreStat = document.createElement('div');
+    beurreStat.className = 'flow-stat';
+    beurreStat.innerHTML = `
+      <div class="fs-value">${results.rendement_beurre !== null ? results.rendement_beurre.toFixed(2) + '%' : '—'}</div>
+      <div class="fs-label">Rendement beurre</div>
+    `;
+    row.appendChild(beurreStat);
+
+    const arrow4 = document.createElement('div');
+    arrow4.className = 'flow-arrow';
+    arrow4.textContent = '→';
+    row.appendChild(arrow4);
+
+    const dechetStat = document.createElement('div');
+    dechetStat.className = 'flow-stat flow-stat-clay';
+    dechetStat.innerHTML = `
+      <div class="fs-value">${results.taux_dechets !== null ? results.taux_dechets.toFixed(2) + '%' : '—'}</div>
+      <div class="fs-label">Taux de déchets</div>
+    `;
+    row.appendChild(dechetStat);
+
+    const arrow5 = document.createElement('div');
+    arrow5.className = 'flow-arrow';
+    arrow5.textContent = '→';
+    row.appendChild(arrow5);
+
+    const humiditeStat = document.createElement('div');
+    humiditeStat.className = 'flow-stat flow-stat-teal';
+    humiditeStat.innerHTML = `
+      <div class="fs-value">${results.taux_humidite_evaporee !== null ? results.taux_humidite_evaporee.toFixed(2) + '%' : '—'}</div>
+      <div class="fs-label">Humidité évaporée</div>
+    `;
+    row.appendChild(humiditeStat);
+  }
+
+  // ---------- Results panel ----------
+  function renderResults() {
+    const e = currentEntry();
+    const r = computeResults(e);
+    const el = document.getElementById('bm-results');
+    const cards = [
+      ['Total produits fabriqués', fmt(r.total_produits_fabriques, 2, ' T'), 'total_produits_fabriques', false],
+      ['Stock masse (total)', fmt(r.stock_masse_total, 2, ' T'), 'stock_masse_total', false],
+      ['Total déchets', fmt(r.total_dechets, 2, ' T'), 'total_dechets', false],
+      ['Taux de déchets', fmt(r.taux_dechets, 2, ' %'), 'taux_dechets', r.taux_dechets > 10],
+      ['Perte au stockage', fmt(r.perte_stockage, 2, ' %'), 'perte_stockage', r.perte_stockage > 5],
+      ['Masse (sans sucre)', fmt(r.masse_sans_sucre, 2, ' %'), 'masse_sans_sucre', false],
+      ['Rendement usine', fmt(r.rendement_usine, 2, ' %'), 'rendement_usine', false],
+      ['% Extraction réel', fmt(r.extraction_reelle, 2, ' %'), 'extraction_reelle', false],
+      ['% Extraction corrigé', fmt(r.extraction_corrigee, 2, ' %'), 'extraction_corrigee', false],
+      ['Rendement beurre', fmt(r.rendement_beurre, 2, ' %'), 'rendement_beurre', false],
+    ];
+    el.innerHTML = '';
+    cards.forEach(([label, value, key, negative]) => {
+      const card = document.createElement('div');
+      card.className = 'result-card';
+      card.innerHTML = `<div class="rc-label">${label} <span class="info-dot" title="${FORMULA_INFO[key]}">i</span></div><div class="rc-value${negative ? ' negative' : ''}">${value}</div>`;
+      el.appendChild(card);
+    });
+  }
+
+  // ---------- History ----------
+  function getWeekRange(dateStr) {
+    const d = new Date(dateStr + 'T00:00:00');
+    const day = (d.getDay() + 6) % 7; // Monday = 0
+    const monday = new Date(d); monday.setDate(d.getDate() - day);
+    const sunday = new Date(monday); sunday.setDate(monday.getDate() + 6);
+    return [monday.toISOString().slice(0,10), sunday.toISOString().slice(0,10)];
+  }
+
+  function entriesForPeriod(period, dateStr) {
+    const keys = Object.keys(allEntries).filter(k => hasData(allEntries[k])).sort();
+    if (period === 'week') {
+      const [start, end] = getWeekRange(dateStr);
+      return keys.filter(k => k >= start && k <= end);
+    } else if (period === 'month') {
+      const prefix = dateStr.slice(0,7);
+      return keys.filter(k => k.slice(0,7) === prefix);
+    } else {
+      const prefix = dateStr.slice(0,4);
+      return keys.filter(k => k.slice(0,4) === prefix);
+    }
+  }
+
+  function flowFieldsForSum() {
+    return ['feves_livrees','feves_engagees','feves_traitees',
+      'conso_potasse','conso_sucre','entre_magasin_masse','entre_magasin_beurre','entre_magasin_tourteau',
+      'fab_masse_moulee','fab_masse_pressee','fab_beurre','fab_tourteau','fab_grains',
+      'reeng_broyeur_mouler','reeng_broyeur_presser','reeng_tank_mouler','reeng_tank_presser']
+      .concat(allDechetFieldIds());
+  }
+
+  function renderHistory() {
+    const keys = entriesForPeriod(activePeriod, currentDate);
+    const body = document.getElementById('bm-history-body');
+    const empty = document.getElementById('bm-empty');
+    body.innerHTML = '';
+
+    if (keys.length === 0) {
+      empty.style.display = 'block';
+      document.querySelector('table.history-table').style.display = 'none';
+    } else {
+      empty.style.display = 'none';
+      document.querySelector('table.history-table').style.display = 'table';
+
+      const sumFields = flowFieldsForSum();
+      const sums = {};
+      sumFields.forEach(f => sums[f] = 0);
+      keys.forEach(k => sumFields.forEach(f => sums[f] += num(allEntries[k][f])));
+
+      // Les champs "taux" (%, MG) ne se somment pas : on prend la moyenne des jours renseignés
+      function avgField(field) {
+        const vals = keys.map(k => allEntries[k][field]).filter(v => v !== '' && v !== undefined && v !== null).map(num);
+        if (vals.length === 0) return 0;
+        return vals.reduce((a,b) => a+b, 0) / vals.length;
+      }
+      const periodAgg = Object.assign({}, sums, {
+        mg_moyenne_feves: avgField('mg_moyenne_feves'),
+        tarare_humidite_feves: avgField('tarare_humidite_feves'),
+        mg_humidite_masse: avgField('mg_humidite_masse'),
+      });
+
+      const r = computeResults(periodAgg);
+      // last known stock levels within period
+      const lastKey = keys[keys.length - 1];
+      const lastEntry = allEntries[lastKey];
+
+      const rows = [
+        ['Fèves traitées (cumul)', fmt(sums.feves_traitees, 2, ' T'), false],
+        ['Fèves engagées (cumul)', fmt(sums.feves_engagees, 2, ' T'), false],
+        ['Masse fabriquée (cumul)', fmt(sums.fab_masse_moulee + sums.fab_masse_pressee, 2, ' T'), false],
+        ['Total produits fabriqués (cumul)', fmt(r.total_produits_fabriques, 2, ' T'), false],
+        ['Beurre fabriqué (cumul)', fmt(sums.fab_beurre, 2, ' T'), false],
+        ['Tourteau fabriqué (cumul)', fmt(sums.fab_tourteau, 2, ' T'), false],
+        ['Total déchets (cumul)', fmt(r.total_dechets, 2, ' T'), false],
+        ['Taux de déchets', fmt(r.taux_dechets, 2, ' %'), true],
+        ['Taux d\'humidité évaporée', fmt(r.taux_humidite_evaporee, 2, ' %'), true],
+        ['Rendement usine', fmt(r.rendement_usine, 2, ' %'), true],
+        ['Rendement beurre', fmt(r.rendement_beurre, 2, ' %'), true],
+        ['Perte au stockage', fmt(r.perte_stockage, 2, ' %'), false],
+        ['Fèves encours (dernier jour connu)', lastEntry ? fmt(num(lastEntry.stock_feves_encours), 2, ' T') : '—', false],
+        ['Stock masse (dernier jour connu)', lastEntry ? fmt(computeResults(lastEntry).stock_masse_total, 2, ' T') : '—', false],
+        ['Stock beurre (dernier jour connu)', lastEntry ? fmt(num(lastEntry.stock_beurre), 2, ' T') : '—', false],
+        ['Stock tourteau (dernier jour connu)', lastEntry ? fmt(num(lastEntry.stock_tourteau), 2, ' T') : '—', false],
+      ];
+      rows.forEach(([label, value, isRendement]) => {
+        const tr = document.createElement('tr');
+        if (isRendement) tr.className = 'row-rendement';
+        tr.innerHTML = `<td class="label-cell">${label}</td><td>${value}</td>`;
+        body.appendChild(tr);
+      });
+    }
+
+    const dayList = document.getElementById('bm-day-list');
+    dayList.innerHTML = '';
+    keys.slice().reverse().forEach(k => {
+      const chip = document.createElement('button');
+      chip.className = 'day-chip' + (k === currentDate ? ' current' : '');
+      chip.textContent = new Date(k + 'T00:00:00').toLocaleDateString('fr-FR', {day:'2-digit', month:'short'});
+      chip.onclick = () => { currentDate = k; document.getElementById('bm-date').value = k; refreshAllForDate(); };
+      dayList.appendChild(chip);
+    });
+  }
+
+  // ---------- Trend chart ----------
+  let trendPeriod = 'month'; // 'week' | 'month' | 'year' — contrôle la granularité des points, pas juste la plage
+
+  function trendKeyFor(dateKey, period) {
+    if (period === 'week') return dateKey; // un point PAR JOUR
+    if (period === 'year') return dateKey.slice(0,7); // un point par mois
+    return getWeekRange(dateKey)[0]; // 'month' => un point par semaine (clé = lundi de la semaine)
+  }
+
+  function trendLabelFor(periodKey, period) {
+    if (period === 'year') {
+      const [y, mo] = periodKey.split('-');
+      return new Date(parseInt(y), parseInt(mo)-1, 1).toLocaleDateString('fr-FR', {month:'short', year:'2-digit'});
+    }
+    // 'week' (quotidien) et 'month' (hebdomadaire) affichent tous deux une date JJ/MM
+    const d = new Date(periodKey + 'T00:00:00');
+    return d.toLocaleDateString('fr-FR', {day:'2-digit', month:'2-digit'});
+  }
+
+  function buildTrendChartMarkup(period) {
+    // On ignore les journées "fantômes" (jamais saisies, juste survolées/affichées) : on ne garde
+    // que les jours ayant au moins une valeur renseignée.
+    const realKeys = Object.keys(allEntries).filter(k => hasData(allEntries[k]));
+    const allKeys = Array.from(new Set(realKeys.map(k => trendKeyFor(k, period)))).sort();
+    const maxPoints = period === 'week' ? 14 : (period === 'year' ? 12 : 12);
+    const shown = allKeys.slice(-maxPoints);
+
+    if (shown.length === 0) {
+      return { empty: true, html: '<div class="trend-empty">Aucune donnée enregistrée pour tracer une évolution.</div>' };
+    }
+
+    const points = shown.map(periodKey => {
+      const dayKeys = Object.keys(allEntries).filter(k => hasData(allEntries[k]) && trendKeyFor(k, period) === periodKey);
+      const sumFields = flowFieldsForSum();
+      const sums = {};
+      sumFields.forEach(f => sums[f] = 0);
+      dayKeys.forEach(k => sumFields.forEach(f => sums[f] += num(allEntries[k][f])));
+      function avgField(field) {
+        const vals = dayKeys.map(k => allEntries[k][field]).filter(v => v !== '' && v !== undefined && v !== null).map(num);
+        if (vals.length === 0) return 0;
+        return vals.reduce((a,b) => a+b, 0) / vals.length;
+      }
+      const agg = Object.assign({}, sums, {
+        mg_moyenne_feves: avgField('mg_moyenne_feves'),
+      });
+      const r = computeResults(agg);
+      return { key: periodKey, label: trendLabelFor(periodKey, period), rendement_usine: r.rendement_usine, rendement_beurre: r.rendement_beurre };
+    });
+
+    const W = Math.max(480, points.length * 70);
+    const H = 220;
+    const padL = 40, padR = 16, padT = 16, padB = 34;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    const maxVal = 100;
+
+    function xFor(i) { return padL + (points.length === 1 ? plotW/2 : (i / (points.length - 1)) * plotW); }
+    function yFor(v) { return padT + plotH - (Math.max(0, Math.min(maxVal, v || 0)) / maxVal) * plotH; }
+
+    function buildLine(key) {
+      return points.map((p, i) => (p[key] === null || p[key] === undefined) ? null : `${xFor(i)},${yFor(p[key])}`)
+        .filter(Boolean).join(' ');
+    }
+
+    const gridLines = [0, 20, 40, 60, 80, 100].map(v => `
+      <line x1="${padL}" y1="${yFor(v)}" x2="${W-padR}" y2="${yFor(v)}" stroke="var(--line)" stroke-width="1"/>
+      <text x="${padL - 8}" y="${yFor(v) + 3}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="var(--muted)">${v}%</text>
+    `).join('');
+
+    const xLabels = points.map((p, i) => `
+      <text x="${xFor(i)}" y="${H - padB + 16}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" fill="var(--muted)">${p.label}</text>
+    `).join('');
+
+    function buildDots(key, color) {
+      return points.map((p, i) => (p[key] === null || p[key] === undefined) ? '' : `
+        <circle cx="${xFor(i)}" cy="${yFor(p[key])}" r="3.5" fill="${color}" stroke="var(--surface)" stroke-width="1.5">
+          <title>${p.label} — ${p[key].toFixed(2)}%</title>
+        </circle>
+      `).join('');
+    }
+
+    const svg = `
+      <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+        ${gridLines}
+        ${xLabels}
+        <polyline points="${buildLine('rendement_usine')}" fill="none" stroke="#C08A28" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+        <polyline points="${buildLine('rendement_beurre')}" fill="none" stroke="#5F7A52" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+        ${buildDots('rendement_usine', '#C08A28')}
+        ${buildDots('rendement_beurre', '#5F7A52')}
+      </svg>
+    `;
+
+    const html = `
+      <div class="trend-legend">
+        <span class="trend-legend-item"><span class="trend-dot" style="background:#C08A28;"></span>Rendement usine</span>
+        <span class="trend-legend-item"><span class="trend-dot" style="background:#5F7A52;"></span>Rendement beurre</span>
+      </div>
+      <div class="trend-chart-wrap">${svg}</div>
+    `;
+    return { empty: false, html };
+  }
+
+  function renderTrendChart() {
+    const wrap = document.getElementById('bm-trend-chart');
+    wrap.innerHTML = buildTrendChartMarkup(trendPeriod).html;
+  }
+
+  // ---------- Rapport imprimable / PDF ----------
+  function decimalsForUnit(unit) { return unit === '%' ? 1 : (unit === 'g/100' ? 1 : 2); }
+
+  function buildSectionTable(section, e) {
+    let html = `<div class="pr-section-title">${section.label}</div>`;
+    section.groups.forEach(g => {
+      html += `<div style="font-size:11px;font-weight:600;margin:6px 0 3px;color:#444;">${g.title}</div>`;
+      html += `<table class="pr-table">` + g.fields.map(([id, label, unit]) =>
+        `<tr><td>${label}</td><td class="pr-val">${fmt(num(e[id]), decimalsForUnit(unit), ' ' + unit)}</td></tr>`
+      ).join('') + `</table>`;
+    });
+    if (section.id === 'dechets') {
+      if (customDechets.length > 0) {
+        html += `<div style="font-size:11px;font-weight:600;margin:6px 0 3px;color:#444;">Déchets ajoutés</div>`;
+        html += `<table class="pr-table">` + customDechets.map(c =>
+          `<tr><td>${c.label}</td><td class="pr-val">${fmt(num(e[c.id]), 2, ' T')}</td></tr>`
+        ).join('') + `</table>`;
+      }
+      const r = computeResults(e);
+      html += `<table class="pr-table"><tr><td><strong>Total déchets</strong></td><td class="pr-val"><strong>${fmt(r.total_dechets, 2, ' T')}</strong></td></tr></table>`;
+    }
+    if (section.id === 'stocks') {
+      const r = computeResults(e);
+      html += `<table class="pr-table"><tr><td><strong>Total stock masse</strong></td><td class="pr-val"><strong>${fmt(r.stock_masse_total, 2, ' T')}</strong></td></tr></table>`;
+    }
+    return html;
+  }
+
+  function buildReportHeader(titleSuffix) {
+    const logoSrc = document.querySelector('.header-logo') ? document.querySelector('.header-logo').src : '';
+    const dateLabel = new Date(currentDate + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+    const e = currentEntry();
+    return `
+      <div class="pr-header">
+        <img src="${logoSrc}" alt="Hippo Consulting">
+        <div>
+          <h2>Bilan Matière Transformation Cacao${titleSuffix ? ' — ' + titleSuffix : ''}</h2>
+          <div class="pr-sub">Hippo Consulting · connecter pour grandir — Rapport du ${dateLabel}</div>
+        </div>
+      </div>
+      <div class="pr-meta">
+        <div><span>Nom du client</span>${e.meta_client || '—'}</div>
+        <div><span>Opérateur de saisie</span>${e.meta_operateur || '—'}</div>
+        <div><span>Responsable département</span>${e.meta_responsable || '—'}</div>
+        <div><span>Date</span>${dateLabel}</div>
+      </div>
+    `;
+  }
+
+  const PRINTABLE_SECTIONS = {
+    production: { label: 'Production', sectionIds: ['production'] },
+    stocks: { label: 'Stock', sectionIds: ['stocks'] },
+    reengraissage: { label: 'Réengraissage', sectionIds: ['reengraissage'] },
+    dechets: { label: 'Déchets', sectionIds: ['dechets'] },
+    qualite: { label: 'Paramètres qualité', sectionIds: ['matiere_grasse', 'tarare'] },
+  };
+
+  function printSingleSection(key) {
+    const wrap = document.getElementById('bm-print-report');
+    if (key === 'historique') {
+      printHistoriqueSection();
+      return;
+    }
+    const conf = PRINTABLE_SECTIONS[key];
+    if (!conf) return;
+    const e = currentEntry();
+    let html = buildReportHeader(conf.label);
+    conf.sectionIds.forEach(id => {
+      const section = SECTIONS.find(s => s.id === id);
+      if (section) html += buildSectionTable(section, e);
+    });
+    wrap.innerHTML = html;
+    setTimeout(() => window.print(), 50);
+  }
+
+  function printHistoriqueSection() {
+    const wrap = document.getElementById('bm-print-report');
+    const periodLabels = { week: 'Semaine', month: 'Mois', year: 'Année' };
+    const keys = entriesForPeriod(activePeriod, currentDate);
+    let html = buildReportHeader('Historique (' + periodLabels[activePeriod] + ')');
+
+    if (keys.length === 0) {
+      html += `<div style="font-size:12px; color:#666; padding:12px 0;">Aucune donnée enregistrée pour cette période.</div>`;
+    } else {
+      const sumFields = flowFieldsForSum();
+      const sums = {};
+      sumFields.forEach(f => sums[f] = 0);
+      keys.forEach(k => sumFields.forEach(f => sums[f] += num(allEntries[k][f])));
+      function avgField(field) {
+        const vals = keys.map(k => allEntries[k][field]).filter(v => v !== '' && v !== undefined && v !== null).map(num);
+        if (vals.length === 0) return 0;
+        return vals.reduce((a,b) => a+b, 0) / vals.length;
+      }
+      const periodAgg = Object.assign({}, sums, {
+        mg_moyenne_feves: avgField('mg_moyenne_feves'),
+        tarare_humidite_feves: avgField('tarare_humidite_feves'),
+        mg_humidite_masse: avgField('mg_humidite_masse'),
+      });
+      const r = computeResults(periodAgg);
+      const lastKey = keys[keys.length - 1];
+      const lastEntry = allEntries[lastKey];
+
+      const rows = [
+        ['Fèves traitées (cumul)', fmt(sums.feves_traitees, 2, ' T'), false],
+        ['Fèves engagées (cumul)', fmt(sums.feves_engagees, 2, ' T'), false],
+        ['Masse fabriquée (cumul)', fmt(sums.fab_masse_moulee + sums.fab_masse_pressee, 2, ' T'), false],
+        ['Total produits fabriqués (cumul)', fmt(r.total_produits_fabriques, 2, ' T'), false],
+        ['Beurre fabriqué (cumul)', fmt(sums.fab_beurre, 2, ' T'), false],
+        ['Tourteau fabriqué (cumul)', fmt(sums.fab_tourteau, 2, ' T'), false],
+        ['Total déchets (cumul)', fmt(r.total_dechets, 2, ' T'), false],
+        ['Taux de déchets', fmt(r.taux_dechets, 2, ' %'), true],
+        ['Taux d\'humidité évaporée', fmt(r.taux_humidite_evaporee, 2, ' %'), true],
+        ['Rendement usine', fmt(r.rendement_usine, 2, ' %'), true],
+        ['Rendement beurre', fmt(r.rendement_beurre, 2, ' %'), true],
+        ['Perte au stockage', fmt(r.perte_stockage, 2, ' %'), false],
+        ['Fèves encours (dernier jour connu)', lastEntry ? fmt(num(lastEntry.stock_feves_encours), 2, ' T') : '—', false],
+        ['Stock masse (dernier jour connu)', lastEntry ? fmt(computeResults(lastEntry).stock_masse_total, 2, ' T') : '—', false],
+        ['Stock beurre (dernier jour connu)', lastEntry ? fmt(num(lastEntry.stock_beurre), 2, ' T') : '—', false],
+        ['Stock tourteau (dernier jour connu)', lastEntry ? fmt(num(lastEntry.stock_tourteau), 2, ' T') : '—', false],
+      ];
+      html += `<table class="pr-table">` + rows.map(([l,v,isR]) => `<tr class="${isR ? 'pr-row-rendement' : ''}"><td>${l}</td><td class="pr-val">${v}</td></tr>`).join('') + `</table>`;
+      html += `<div style="font-size:10.5px; color:#666; margin-top:8px;">Jours inclus : ${keys.map(k => new Date(k+'T00:00:00').toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'})).join(', ')}</div>`;
+    }
+
+    // Évolution des rendements — reprend la granularité actuellement affichée à l'écran
+    const trend = buildTrendChartMarkup(trendPeriod);
+    const trendPeriodLabels = { week: 'par semaine', month: 'par mois', year: 'par année' };
+    html += `<div class="pr-section-title">Évolution des rendements (${trendPeriodLabels[trendPeriod]})</div>`;
+    html += trend.empty ? `<div style="font-size:12px; color:#666; padding:8px 0;">Aucune donnée enregistrée pour tracer une évolution.</div>` : trend.html;
+
+    // Validation
+    const e = currentEntry();
+    html += `<div class="pr-section-title">Validation</div>`;
+    html += `<table class="pr-table">
+      <tr><td>Nom du client</td><td class="pr-val">${e.meta_client || '—'}</td></tr>
+      <tr><td>Nom opérateur de saisie</td><td class="pr-val">${e.meta_operateur || '—'}</td></tr>
+      <tr><td>Nom Responsable département</td><td class="pr-val">${e.meta_responsable || '—'}</td></tr>
+      <tr><td>Signature du Responsable</td><td class="pr-val" style="font-style:italic;">${e.meta_signature || '—'}</td></tr>
+    </table>`;
+
+    wrap.innerHTML = html;
+    setTimeout(() => window.print(), 50);
+  }
+
+  function renderPrintReport() {
+    const e = currentEntry();
+    const r = computeResults(e);
+    const wrap = document.getElementById('bm-print-report');
+    const logoSrc = document.querySelector('.header-logo') ? document.querySelector('.header-logo').src : '';
+    const dateLabel = new Date(currentDate + 'T00:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+
+    let html = `
+      <div class="pr-header">
+        <img src="${logoSrc}" alt="Hippo Consulting">
+        <div>
+          <h2>Bilan Matière Transformation Cacao</h2>
+          <div class="pr-sub">Hippo Consulting · connecter pour grandir — Rapport du ${dateLabel}</div>
+        </div>
+      </div>
+      <div class="pr-meta">
+        <div><span>Nom du client</span>${e.meta_client || '—'}</div>
+        <div><span>Opérateur de saisie</span>${e.meta_operateur || '—'}</div>
+        <div><span>Responsable département</span>${e.meta_responsable || '—'}</div>
+        <div><span>Date</span>${dateLabel}</div>
+      </div>
+    `;
+
+    SECTIONS.forEach(section => { html += buildSectionTable(section, e); });
+
+    html += `<div class="pr-section-title">Résultats calculés</div>`;
+    const resultRows = [
+      ['Total produits fabriqués', fmt(r.total_produits_fabriques, 2, ' T'), false],
+      ['Stock masse (total)', fmt(r.stock_masse_total, 2, ' T'), false],
+      ['Total déchets', fmt(r.total_dechets, 2, ' T'), false],
+      ['Taux de déchets', fmt(r.taux_dechets, 2, ' %'), true],
+      ['Perte au stockage', fmt(r.perte_stockage, 2, ' %'), false],
+      ['Masse (sans sucre)', fmt(r.masse_sans_sucre, 2, ' %'), false],
+      ['Rendement usine', fmt(r.rendement_usine, 2, ' %'), true],
+      ['% Extraction réel', fmt(r.extraction_reelle, 2, ' %'), false],
+      ['% Extraction corrigé', fmt(r.extraction_corrigee, 2, ' %'), false],
+      ['Rendement beurre', fmt(r.rendement_beurre, 2, ' %'), true],
+    ];
+    html += `<table class="pr-table">` + resultRows.map(([l,v,isR]) => `<tr class="${isR ? 'pr-row-rendement' : ''}"><td>${l}</td><td class="pr-val">${v}</td></tr>`).join('') + `</table>`;
+
+    html += `
+      <div class="pr-signature-row">
+        <div>
+          <div class="pr-signature-line">Responsable département — ${e.meta_responsable || ''}</div>
+        </div>
+        <div>
+          <div class="pr-signature-line">Signature — ${e.meta_signature || ''}</div>
+        </div>
+      </div>
+    `;
+
+    wrap.innerHTML = html;
+  }
+
+  function sectionLabelFor(key) {
+    if (key === 'historique') return 'Historique';
+    return PRINTABLE_SECTIONS[key] ? PRINTABLE_SECTIONS[key].label : key;
+  }
+
+  function buildEmailSummaryForSection(key) {
+    const label = sectionLabelFor(key);
+    const e = currentEntry();
+    const dateLabel = new Date(currentDate + 'T00:00:00').toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+    const subject = `Bilan Matière — ${label} — ${dateLabel}`;
+    const body = [
+      `Bonjour,`,
+      ``,
+      `Veuillez trouver ci-joint le PDF de la section "${label}" du bilan matière du ${dateLabel}.`,
+      `(Cliquez d'abord sur "Imprimer cette section" pour générer/enregistrer ce PDF, puis joignez-le ici avant l'envoi — les navigateurs ne permettent pas la pièce jointe automatique.)`,
+      ``,
+      `Client : ${e.meta_client || '—'}`,
+      `Opérateur de saisie : ${e.meta_operateur || '—'}`,
+      `Responsable département : ${e.meta_responsable || '—'}`,
+      ``,
+      `Cordialement.`,
+    ].join('\n');
+    return { subject, body };
+  }
+
+  // ---------- Wiring ----------
+  function renderJumpSelect() {
+    const select = document.getElementById('bm-jump-select');
+    const previousValue = select.value;
+    const dates = Object.keys(allEntries).filter(k => hasData(allEntries[k])).sort().reverse();
+    select.innerHTML = '<option value="">— Choisir un jour —</option>' +
+      dates.map(k => {
+        const label = new Date(k + 'T00:00:00').toLocaleDateString('fr-FR', {day:'2-digit', month:'short', year:'numeric'});
+        return `<option value="${k}"${k === currentDate ? ' selected' : ''}>${label}</option>`;
+      }).join('');
+    if (!dates.includes(currentDate)) select.value = '';
+  }
+
+  function refreshAllForDate() {
+    renderCartouche();
+    renderSignaturePanel();
+    renderPanel();
+    renderFlow();
+    renderResults();
+    renderHistory();
+    renderTrendChart();
+    markSaved();
+  }
+
+  document.getElementById('bm-date').value = currentDate;
+  document.getElementById('bm-date').addEventListener('change', (ev) => {
+    currentDate = ev.target.value || todayStr();
+    refreshAllForDate();
+  });
+
+  document.getElementById('bm-save-btn').addEventListener('click', async () => {
+    const pill = document.getElementById('bm-status');
+    pill.textContent = 'enregistrement en cours…';
+    pill.className = 'status-pill unsaved';
+    const result = await persistAll();
+    if (result.ok) { markSaved(); renderHistory(); renderJumpSelect(); }
+    else {
+      pill.textContent = 'échec de l\'enregistrement — ' + (result.error || 'erreur inconnue');
+      pill.className = 'status-pill unsaved';
+      pill.title = 'Cliquez de nouveau sur Enregistrer pour réessayer.';
+    }
+  });
+
+  document.getElementById('bm-reset-btn').addEventListener('click', () => {
+    allEntries[currentDate] = emptyEntry();
+    refreshAllForDate();
+    markUnsaved();
+  });
+
+  document.getElementById('bm-export-btn').addEventListener('click', () => {
+    renderPrintReport();
+    setTimeout(() => window.print(), 50);
+  });
+
+  document.getElementById('bm-print-section-btn').addEventListener('click', () => {
+    const key = document.getElementById('bm-print-section-select').value;
+    printSingleSection(key);
+  });
+
+  document.getElementById('bm-download-email-section-btn').addEventListener('click', () => {
+    const key = document.getElementById('bm-print-section-select').value;
+    // 1) Ouvre la boîte d'impression pour enregistrer le PDF de la section choisie
+    printSingleSection(key);
+    // 2) Ouvre ensuite le client mail avec le message pré-rempli (une fois la boîte d'impression traitée)
+    const { subject, body } = buildEmailSummaryForSection(key);
+    setTimeout(() => {
+      const mailto = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      window.open(mailto, '_blank');
+    }, 600);
+  });
+
+  document.querySelectorAll('#bm-period-tabs .period-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activePeriod = btn.dataset.period;
+      document.querySelectorAll('#bm-period-tabs .period-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderHistory();
+    });
+  });
+
+  document.querySelectorAll('#bm-trend-period-tabs .period-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      trendPeriod = btn.dataset.period;
+      document.querySelectorAll('#bm-trend-period-tabs .period-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderTrendChart();
+    });
+  });
+
+  // ---------- Init ----------
+  (async function init() {
+    document.getElementById('bm-status').textContent = 'chargement…';
+    await loadAll();
+    await loadCustomDechets();
+    renderTabs();
+    refreshAllForDate();
+
+    const badge = document.getElementById('bm-storage-badge');
+    badge.style.display = 'inline-block';
+    if (hasClaudeStorage) {
+      badge.textContent = '☁ Sauvegarde Claude.ai';
+    } else if (testLocalStorage()) {
+      badge.textContent = '💾 Sauvegarde locale (ce navigateur)';
+    } else {
+      badge.textContent = '⚠ Aucune sauvegarde disponible';
+      badge.classList.add('unsaved');
+    }
+  })();
+})();
+</script>
+
+<script>
+  // Enregistrement du service worker (fonctionnement hors-ligne + installation PWA)
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js').catch((err) => {
+        console.warn("Échec de l'enregistrement du service worker :", err);
+      });
+    });
+  }
+</script>
+
+
+</body>
+</html>
